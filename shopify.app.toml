@@ -1,0 +1,27 @@
+# AI Product Content Fixer
+# Run `npx @shopify/cli@latest app config link` after creating a free
+# Shopify Partner account to fill in client_id for your own app copy.
+
+name = "AI Product Content Fixer"
+client_id = "e40f1e1f1a5aa298da965730c11d1d39"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[access_scopes]
+scopes = "read_products,write_products,write_metafields"
+
+[auth]
+redirect_urls = []
+
+[webhooks]
+api_version = "2025-01"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
