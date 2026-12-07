@@ -21,7 +21,13 @@ if (host === "localhost") {
 
 export default defineConfig({
   plugins: [remix({ ignoredRouteFiles: ["**/.*"] }), tsconfigPaths()],
-  build: { assetsInlineLimit: 0 },
+  build: {
+    assetsInlineLimit: 0,
+    // Vite 7+ defaults to lightningcss for CSS minification, which cannot parse
+    // Polaris's custom-media rules (e.g. "@media (--p-breakpoints-md-up) and print").
+    // esbuild minifies the same CSS without choking on those rules.
+    cssMinify: "esbuild",
+  },
   server: {
     allowedHosts: [host],
     cors: { preflightContinue: true },
