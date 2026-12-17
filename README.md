@@ -13,7 +13,9 @@ products and fixes thin content in one click:
 The admin **Content Fixer** page lists up to 50 products with Polaris
 issue badges ("Missing or short description", "Missing image alt text",
 "Missing SEO title or meta description", or "Looks good") and a **Fix
-content** button per product. A fix writes back via the Admin GraphQL API:
+content** button per product. A summary line shows how many checked
+products need fixes, the total issue count and the most common issue,
+and products are sorted worst-first so the biggest gaps get fixed first. A fix writes back via the Admin GraphQL API:
 
 - `productUpdate` for description + SEO,
 - `fileUpdate` for image alt text (alt text lives on product media/files;
