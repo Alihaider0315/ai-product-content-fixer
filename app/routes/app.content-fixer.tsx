@@ -55,12 +55,27 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const response = await admin.graphql(PRODUCTS_QUERY);
   const json: any = await response.json();
-  const products = (json?.data?.products?.nodes ?? []).map((node: any) => {
-    const product = toProductInput(node);
-    return { ...product, issues: auditProduct(product) };
-  });
+  const products = (json?.data?.products?.nodes ?? [])
+    .map((node: any) => {
+      const product = toProductInput(node);
+      return { ...product, issues: auditProduct(product) };
+    })
+    // Worst content first, so the merchant fixes what matters most.
+    .sort((a: any, b: any) => b.issues.length - a.issues.length);
+  const issueCounts = new Map<string, number>();
+  for (const p of products) {
+    for (const issue of p.issues) issueCounts.set(issue, (issueCounts.get(issue) ?? 0) + 1);
+  }
+  const topIssue = [...issueCounts.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
+  const summary = {
+    checked: products.length,
+    needFixes: products.filter((p: any) => p.issues.length > 0).length,
+    totalIssues: products.reduce((n: number, p: any) => n + p.issues.length, 0),
+    topIssue: topIssue ? { label: topIssue[0], count: topIssue[1] } : null,
+  };
   return {
     products,
+    summary,
     aiConfigured: Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY),
   };
 };
@@ -183,7 +198,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function ContentFixerPage() {
-  const { products, aiConfigured } = useLoaderData<typeof loader>();
+  const { products, summary, aiConfigured } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const busyId = fetcher.state !== "idle" ? String(fetcher.formData?.get("productId") ?? "") : "";
 
@@ -200,6 +215,13 @@ export default function ContentFixerPage() {
                   {aiConfigured
                     ? "AI mode is on (your own API key). Fix writes a new description, SEO title/meta and image alt text."
                     : "Fallback template mode (no AI key set). Fix still writes a complete description, SEO title/meta and image alt text using built-in rules - add OPENAI_API_KEY or ANTHROPIC_API_KEY for AI copy."}
+                </Text>
+                <Text as="p" variant="bodyMd">
+                  {summary.checked === 0
+                    ? "No products checked yet."
+                    : summary.needFixes === 0
+                      ? `All ${summary.checked} checked products look good — no content issues found.`
+                      : `${summary.needFixes} of ${summary.checked} checked products need fixes (${summary.totalIssues} issue${summary.totalIssues > 1 ? "s" : ""} total${summary.topIssue ? `; most common: ${summary.topIssue.label.toLowerCase()} on ${summary.topIssue.count}` : ""}). Worst first below.`}
                 </Text>
                 {fetcher.data?.ok ? (
                   <Text as="p" variant="bodyMd">
